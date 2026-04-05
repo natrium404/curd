@@ -8,6 +8,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -227,12 +228,12 @@ func StartVideo(link string, args []string, title string, anime *Anime) (string,
 	}
 	mpvArgs = append(mpvArgs, link)
 
-	// Check for Android environment
-	amPath, err := exec.LookPath("am")
-	isAndroid := runtime.GOOS == "android" || (err == nil && amPath != "")
+	// Check for Android environment or Termux with MPV Android app
+	isAndroidNative := runtime.GOOS == "android"
+	isTermuxWithMPVAndroid := IsTermux() && IsMPVAndroidInstalled()
+	isAndroid := isAndroidNative || isTermuxWithMPVAndroid
 
 	if isAndroid {
-		// Only use MPV on Android via intent
 		cmdArgs := []string{
 			"start", "--user", "0",
 			"-a", "android.intent.action.VIEW",
@@ -240,11 +241,17 @@ func StartVideo(link string, args []string, title string, anime *Anime) (string,
 			"-n", "is.xyz.mpv/.MPVActivity",
 		}
 
+		// Pass resume time if available (works on first launch of URL)
+		if anime.Ep.Player.PlaybackTime > 0 {
+			startMs := anime.Ep.Player.PlaybackTime * 1000
+			cmdArgs = append(cmdArgs, "--ei", "position", strconv.Itoa(startMs))
+		}
+
 		command = exec.Command("am", cmdArgs...)
 		err = command.Start()
 		if err != nil {
-			CurdOut("Error: Failed to start android intent")
-			return "", fmt.Errorf("failed to start android intent: %w", err)
+			CurdOut("Error: Failed to start MPV Android. Make sure mpv-android is installed from F-Droid or GitHub.")
+			return "", fmt.Errorf("failed to start MPV Android intent: %w", err)
 		}
 		return "android-intent", nil
 	}

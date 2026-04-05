@@ -175,8 +175,19 @@ func CurdOut(data interface{}) {
 				Log(fmt.Sprintf("Failed to send notification: %v", err))
 			}
 		case "linux":
-			// Check if the input starts with "-i" for image notification
 			dataStr := fmt.Sprintf("%v", data)
+			if IsTermux() {
+				if _, err := exec.LookPath("termux-notification"); err == nil {
+					cmd := exec.Command("termux-notification",
+						"--title", "Curd",
+						"--content", dataStr)
+					cmd.Run()
+					return
+				}
+				fmt.Println(dataStr)
+				return
+			}
+			// Check if the input starts with "-i" for image notification
 			if strings.HasPrefix(dataStr, "-i") && userCurdConfig.ImagePreview && userCurdConfig.RofiSelection {
 				// Split the string to get image path and message
 				parts := strings.SplitN(dataStr, " ", 3)

@@ -221,6 +221,9 @@ func (m *Model) filterOptions() {
 }
 
 func DynamicSelectPreview(options map[string]RofiSelectPreview, addnewoption bool) (SelectionOption, error) {
+	if IsTermux() {
+		return dynamicSelectPreviewTermux(options, addnewoption)
+	}
 	go preDownloadImages(options, 14)
 
 	userCurdConfig := GetGlobalConfig()
@@ -354,6 +357,48 @@ func showCachedImagePreview(imageURL string) error {
 	}
 	time.Sleep(2 * time.Second) // Allow image to load for a moment
 	return nil
+}
+
+func showImageTermux(imageURL string) error {
+	cachePath, err := downloadToCache(imageURL)
+	if err != nil {
+		return err
+	}
+
+	if IsChafaInstalled() {
+		cmd := exec.Command("chafa", "--size=20x15", cachePath)
+		cmd.Stdout = os.Stdout
+		return cmd.Run()
+	}
+	if IsCatimgInstalled() {
+		cmd := exec.Command("catimg", "-w", "80", cachePath)
+		cmd.Stdout = os.Stdout
+		return cmd.Run()
+	}
+	return fmt.Errorf("no image viewer installed (install chafa or catimg)")
+}
+
+func dynamicSelectPreviewTermux(options map[string]RofiSelectPreview, addnewoption bool) (SelectionOption, error) {
+	go preDownloadImages(options, 14)
+
+	selectionOptions := make([]SelectionOption, 0, len(options))
+	var firstImageURL string
+
+	for id, opt := range options {
+		selectionOptions = append(selectionOptions, SelectionOption{
+			Label: opt.Title,
+			Key:   id,
+		})
+		if firstImageURL == "" {
+			firstImageURL = opt.CoverImage
+		}
+	}
+
+	if firstImageURL != "" {
+		showImageTermux(firstImageURL)
+	}
+
+	return DynamicSelectFromSlice(selectionOptions)
 }
 
 func RofiSelect(options []SelectionOption, isHomeMenu bool) (SelectionOption, error) {
@@ -526,4 +571,3 @@ func DynamicSelect(options []SelectionOption) (SelectionOption, error) {
 	}
 	return SelectionOption{}, nil
 }
-

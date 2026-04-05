@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strconv"
@@ -171,6 +172,12 @@ func LoadConfig(configPath string) (CurdConfig, error) {
 
 	// Populate the CurdConfig struct from the config map
 	config := PopulateConfig(configMap)
+
+	// Apply Termux-specific defaults
+	if IsTermux() {
+		config.RofiSelection = false
+		config.ImagePreview = IsChafaInstalled() || IsCatimgInstalled()
+	}
 
 	return config, nil
 }
@@ -353,9 +360,27 @@ func authenticateWithBrowser(tokenPath string) (string, error) {
 	fmt.Println("Opening browser for AniList authentication...")
 	fmt.Printf("If the browser doesn't open automatically, visit: %s\n", authURL)
 
-	if err := browser.OpenURL(authURL); err != nil {
-		fmt.Printf("Failed to open browser automatically: %v\n", err)
-		fmt.Println("Please copy and paste the URL above into your browser")
+	if IsTermux() {
+		var err error
+		if _, err = exec.LookPath("termux-open-url"); err == nil {
+			cmd := exec.Command("termux-open-url", authURL)
+			cmd.Stdout = os.Stdout
+			cmd.Stderr = os.Stderr
+			err = cmd.Start()
+		}
+		if err != nil {
+			if _, err2 := exec.LookPath("xdg-open"); err2 == nil {
+				err = exec.Command("xdg-open", authURL).Start()
+			}
+		}
+		if err != nil {
+			fmt.Printf("Failed to open browser automatically. Please copy and paste the URL above into your browser.\n")
+		}
+	} else {
+		if err := browser.OpenURL(authURL); err != nil {
+			fmt.Printf("Failed to open browser automatically: %v\n", err)
+			fmt.Println("Please copy and paste the URL above into your browser")
+		}
 	}
 
 	// Wait for token

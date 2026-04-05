@@ -180,6 +180,55 @@ curd
 </details>
 
 <details>
+<summary>Termux (Android)</summary>
+
+### Prerequisites
+- [MPV Android](https://github.com/mpv-android/mpv-android) app (for video playback)
+- Optional: `pkg install mpv` + [Termux:X11](https://github.com/termux/termux-x11) for full features (auto-skip OP/ED, speed saving)
+- Optional: `termux-api` package + [Termux:API](https://github.com/termux/termux-api) for notifications and browser opening
+- Optional: `chafa` or `catimg` for image previews
+
+### Installation
+```bash
+# Install curd dependencies
+pkg install curl
+
+# Download curd (ARM64)
+curl -Lo curd https://github.com/Wraient/curd/releases/latest/download/curd-linux-arm64
+chmod +x curd
+mv curd $PREFIX/bin/
+
+# Option A: Easy mode - uses MPV Android app (recommended for most users)
+# Install MPV Android from F-Droid or GitHub:
+# https://f-droid.org/packages/is.xyz.mpv/
+# Features: video playback, progress tracking (via prompt), Discord RPC
+# Limitations: no auto OP/ED skip, no speed saving
+
+# Option B: Full mode - uses native mpv with Termux:X11 (power users)
+pkg install mpv
+# Install Termux:X11 app from GitHub releases
+# Features: everything works including auto OP/ED skip, speed saving
+
+# Optional: Better integration
+pkg install termux-api    # notifications + browser
+pkg install chafa         # image previews (or: pkg install catimg)
+```
+
+### Usage
+```bash
+curd          # Normal mode
+curd -c       # Continue last episode
+```
+
+### Notes
+- Rofi is not supported on Termux (uses built-in TUI instead)
+- Auto OP/ED skip requires native mpv with Termux:X11
+- Progress tracking works via user confirmation prompt with MPV Android
+- Discord RPC works normally in both modes
+- Image previews require `chafa` or `catimg`
+</details>
+
+<details>
 <summary>Windows Installation</summary>
 
 Option 1: Using the installer

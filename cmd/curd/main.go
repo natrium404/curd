@@ -38,6 +38,12 @@ func main() {
 	}
 	internal.SetGlobalConfig(&userCurdConfig)
 
+	// Apply Termux-specific overrides
+	if internal.IsTermux() {
+		userCurdConfig.RofiSelection = false
+		userCurdConfig.ImagePreview = internal.IsChafaInstalled() || internal.IsCatimgInstalled()
+	}
+
 	logFile := filepath.Join(os.ExpandEnv(userCurdConfig.StoragePath), "debug.log")
 	internal.SetGlobalLogFile(logFile)
 	internal.ClearLogFile(logFile)
@@ -120,11 +126,11 @@ func main() {
 		userCurdConfig.CurrentCategory = true
 	}
 
-	if *rofiSelection {
+	if *rofiSelection && !internal.IsTermux() {
 		userCurdConfig.RofiSelection = true
 	}
 
-	if *noRofi || runtime.GOOS == "windows" {
+	if *noRofi || runtime.GOOS == "windows" || internal.IsTermux() {
 		userCurdConfig.RofiSelection = false
 	}
 
@@ -132,7 +138,7 @@ func main() {
 		userCurdConfig.ImagePreview = true
 	}
 
-	if *noImagePreview || runtime.GOOS == "windows" {
+	if *noImagePreview || runtime.GOOS == "windows" || (internal.IsTermux() && !internal.IsChafaInstalled() && !internal.IsCatimgInstalled()) {
 		userCurdConfig.ImagePreview = false
 	}
 
